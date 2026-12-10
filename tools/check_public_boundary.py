@@ -1,47 +1,58 @@
 import subprocess
 from pathlib import Path
 
-ALLOWED = {
-    ".github",
+ROOT_FILES = {
     ".gitignore",
     ".pre-commit-config.yaml",
     "AGENTS.md",
     "LICENSE",
     "README.md",
-    "keywords",
-    "plugins",
     "pyproject.toml",
-    "src",
-    "tests",
-    "tools",
     "uv.lock",
+}
+SUFFIXES = {
+    ".github": {".yml"},
+    "keywords": {".txt"},
+    "src": {".py", ".typed"},
+    "tools": {".py"},
+    "tests": {".py", ".json"},
+    "plugins": {".py", ".typed", ".toml", ".json"},
 }
 WORDLIST = Path("keywords/public-boundary.txt")
 
 
-def main():
-    if not WORDLIST.is_file():
+def check(root: Path):
+    paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0")
+    if (root / WORDLIST).is_symlink():
+        print(f"tracked symlink: {WORDLIST}")
+        return 1
+    if not (root / WORDLIST).is_file():
         print(f"missing wordlist: {WORDLIST}")
         return 1
     words = [
         (number, line.strip())
-        for number, line in enumerate(WORDLIST.read_text().splitlines(), 1)
+        for number, line in enumerate((root / WORDLIST).read_text().splitlines(), 1)
         if line.strip() and not line.lstrip().startswith("#")
     ]
     if not words:
         print(f"empty wordlist: {WORDLIST}")
         return 1
-    paths = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
     failed = False
     for raw in paths:
         if not raw:
             continue
         path = Path(raw.decode())
-        if path.parts[0] not in ALLOWED:
-            print(f"disallowed top-level entry: {path}")
+        if not (len(path.parts) == 1 and str(path) in ROOT_FILES) and not (
+            len(path.parts) > 1 and path.suffix in SUFFIXES.get(path.parts[0], set())
+        ):
+            print(f"disallowed path: {path}")
             failed = True
+        if (root / path).is_symlink():
+            print(f"tracked symlink: {path}")
+            failed = True
+            continue
         try:
-            content = path.read_bytes()
+            content = (root / path).read_bytes()
         except OSError as error:
             print(f"cannot read {path}: {error}")
             failed = True
@@ -61,6 +72,10 @@ def main():
                 print(f"{path}: wordlist line {number}")
                 failed = True
     return int(failed)
+
+
+def main():
+    return check(Path.cwd())
 
 
 if __name__ == "__main__":
