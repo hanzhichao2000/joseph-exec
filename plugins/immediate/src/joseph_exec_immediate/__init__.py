@@ -1,0 +1,22 @@
+from joseph_exec import AlgoContext, ChildOrder, PlannedOrder
+
+
+class Immediate:
+    algo_id = "immediate"
+    capabilities: tuple[str, ...] = ()
+
+    def on_order(self, order: PlannedOrder, context: AlgoContext) -> None:
+        command = order.command
+        context.sink.submit(
+            ChildOrder(
+                symbol=command.symbol,
+                side=command.side,
+                offset=command.offset,
+                type=command.type,
+                quantity=command.quantity,
+                price=command.price,
+                timing=command.timing,
+                as_of=command.as_of,
+                after=command.after,
+            )
+        )
