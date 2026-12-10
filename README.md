@@ -5,5 +5,16 @@ hands the host one planned order at a time; the attached algorithm, discovered b
 hands child orders to a sink that forwards to the order owner. An algorithm never sees the order
 owner, the host, the account or a gateway.
 
-Status: scaffold. The public contract will be `contracts/execution-seam-protocol.md` in
+```python
+from datetime import datetime, timezone
+from joseph_api.execution import OrderCommand
+from joseph_exec import PlannedOrder, open_execution
+
+command = OrderCommand(order_id="one", symbol="ABC", side="BUY", offset="OPEN", type="MARKET",
+                       quantity=1, timing="same_close", as_of=datetime.now(timezone.utc))
+execution = open_execution("immediate")
+execution.execute(PlannedOrder(command, "decision", 0), data=None, submit=print)
+```
+
+The public contract will be `contracts/execution-seam-protocol.md` in
 [joseph-docs-public](https://github.com/hanzhichao2000/joseph-docs-public).

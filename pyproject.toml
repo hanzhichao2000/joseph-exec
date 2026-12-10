@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "joseph-exec"
+version = "0.1.0"
+description = "Execution algorithm protocols and discovery."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["joseph-api @ git+https://github.com/hanzhichao2000/joseph-api.git@a3e7c0a211e6edda1000b33282c20ce90742422f"]
+license = { text = "Apache-2.0" }
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.17.6", "mypy>=2.4.1", "pre-commit>=3"]
+
+[tool.uv.workspace]
+members = ["plugins/immediate"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+joseph_exec = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+strict = true
+files = ["src/joseph_exec", "plugins/immediate/src/joseph_exec_immediate"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "plugins/immediate/tests"]

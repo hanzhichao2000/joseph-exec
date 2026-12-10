@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "joseph-exec-immediate"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["joseph-exec"]
+
+[project.entry-points."joseph_exec.algos"]
+immediate = "joseph_exec_immediate:Immediate"
+
+[tool.uv.sources]
+joseph-exec = { workspace = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+joseph_exec_immediate = ["py.typed"]
