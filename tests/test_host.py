@@ -259,3 +259,17 @@ def test_roll_orders_keep_waits(monkeypatch, timing, waits):
     algo.execute(opening, data=None, submit=observed.append)
     assert observed == [close.command, opening.command]
     assert [item.after for item in observed] == [(), waits]
+
+
+@pytest.mark.parametrize("value", [True, 1])
+def test_one_float_refuses_boolean_and_integer(monkeypatch, value):
+    order = planned()
+    order = replace(order, command=order.command.model_copy(update={"quantity": 1.0}))
+    submitted = []
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(replace(child(order), quantity=value)),
+    )
+    with pytest.raises(ExecutionError, match="fake.*one.*quantity"):
+        algo.execute(order, data=None, submit=submitted.append)
+    assert not submitted
