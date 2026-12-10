@@ -41,8 +41,14 @@ def run_vectors(path: Path, name: str) -> list[VectorResult]:
     vector: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     if vector.get("schema") != 1 or vector.get("algorithm") != name:
         raise ExecutionError("vector schema or algorithm mismatch")
+    cases = vector["cases"]
+    if not cases:
+        raise ExecutionError("vector cases are empty")
+    names = [case["name"] for case in cases]
+    if len(names) != len(set(names)):
+        raise ExecutionError("duplicate vector case name")
     results = []
-    for case in vector["cases"]:
+    for case in cases:
         case_name = case["name"]
         payload = case["input"]
         if digest(payload) != vector["digests"].get(case_name):
@@ -58,8 +64,9 @@ def run_vectors(path: Path, name: str) -> list[VectorResult]:
         )
         actual: list[OrderCommand] = []
         expected = case["expect"]
+        execution = open_execution(name)
         try:
-            open_execution(name).execute(order, data=cast(Any, view), submit=actual.append)
+            execution.execute(order, data=cast(Any, view), submit=actual.append)
         except ExecutionError as error:
             if "refusal" not in expected or expected["refusal"] not in str(error):
                 raise ExecutionError(f"case {case_name}: unexpected refusal: {error}") from error
