@@ -9,7 +9,7 @@ from typing import Any, cast
 import rfc8785
 from joseph_api.execution import OrderCommand
 
-from .host import ExecutionError, open_execution
+from .host import ExecutionError, ExecutionRefused, open_execution
 from .protocols import PlannedOrder
 
 
@@ -67,9 +67,11 @@ def run_vectors(path: Path, name: str) -> list[VectorResult]:
         execution = open_execution(name)
         try:
             execution.execute(order, data=cast(Any, view), submit=actual.append)
-        except ExecutionError as error:
+        except ExecutionRefused as error:
             if "refusal" not in expected or expected["refusal"] not in str(error):
                 raise ExecutionError(f"case {case_name}: unexpected refusal: {error}") from error
+        except ExecutionError as error:
+            raise ExecutionError(f"case {case_name}: execution error: {error}") from error
         else:
             if "refusal" in expected or actual != [
                 OrderCommand.model_validate(item) for item in expected["child_orders"]

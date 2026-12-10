@@ -1,6 +1,7 @@
 from .host import (
     Execution,
     ExecutionError,
+    ExecutionRefused,
     check_capabilities,
     discover_execution_algos,
     open_execution,
@@ -23,6 +24,7 @@ __all__ = [
     "Execution",
     "ExecutionAlgo",
     "ExecutionError",
+    "ExecutionRefused",
     "OrderSink",
     "PlannedOrder",
     "check_capabilities",

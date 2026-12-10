@@ -5,7 +5,14 @@ from importlib.metadata import EntryPoint
 import pytest
 from joseph_api.execution import OrderCommand
 
-from joseph_exec import ChildOrder, ExecutionError, PlannedOrder, check_capabilities, open_execution
+from joseph_exec import (
+    ChildOrder,
+    ExecutionError,
+    ExecutionRefused,
+    PlannedOrder,
+    check_capabilities,
+    open_execution,
+)
 
 NOW = datetime(2026, 1, 1)
 
@@ -86,7 +93,7 @@ def test_changed_child_refused(monkeypatch, field, value):
         monkeypatch,
         lambda order, context: context.sink.submit(replace(child(order), **{field: value})),
     )
-    with pytest.raises(ExecutionError, match=field):
+    with pytest.raises(ExecutionRefused, match=field):
         algo.execute(planned(), data=None, submit=submitted.append)
     assert not submitted
 
@@ -99,7 +106,7 @@ def test_wrong_count(monkeypatch, count):
         for _ in range(count):
             context.sink.submit(child(order))
 
-    with pytest.raises(ExecutionError, match="one"):
+    with pytest.raises(ExecutionRefused, match="one"):
         execution(monkeypatch, action).execute(planned(), data=None, submit=submitted.append)
     assert not submitted
 
@@ -214,7 +221,7 @@ def test_child_must_be_child_order(monkeypatch):
             SimpleNamespace(**order.command.model_dump(exclude={"order_id"}))
         ),
     )
-    with pytest.raises(ExecutionError, match="fake.*one.*SimpleNamespace.*ChildOrder"):
+    with pytest.raises(ExecutionRefused, match="fake.*one.*SimpleNamespace.*ChildOrder"):
         algo.execute(planned(), data=None, submit=submitted.append)
     assert not submitted
 

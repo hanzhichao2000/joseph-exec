@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from joseph_exec import ExecutionError
+from joseph_exec import ExecutionError, ExecutionRefused
 from joseph_exec.vectors import digest, run_vectors
 
 
@@ -12,7 +12,7 @@ def test_vector_comparisons_and_refusals(monkeypatch, tmp_path):
         capabilities = ()
 
         def on_order(self, order, context):
-            raise ExecutionError("deliberate refusal")
+            raise ExecutionRefused("deliberate refusal")
 
     monkeypatch.setattr("joseph_exec.host.discover_execution_algos", lambda: {"fake": Fake})
     order = {
@@ -148,3 +148,41 @@ def test_changed_child_fails_vector(monkeypatch, tmp_path):
     path.write_text(json.dumps(vector))
     with pytest.raises(ExecutionError, match="case changed-child"):
         run_vectors(path, "changed")
+
+
+def test_missing_view_error_cannot_satisfy_refusal(monkeypatch, tmp_path):
+    class ReadsView:
+        algo_id = "view"
+        capabilities = ()
+
+        def on_order(self, order, context):
+            context.data.rows("prices")
+
+    monkeypatch.setattr("joseph_exec.host.discover_execution_algos", lambda: {"view": ReadsView})
+    order = {
+        "order_id": "a",
+        "symbol": "ABC",
+        "side": "BUY",
+        "offset": "OPEN",
+        "type": "MARKET",
+        "quantity": 1,
+        "timing": "same_close",
+        "as_of": "2026-01-01T00:00:00",
+    }
+    payload = {"order": order, "decision_id": "d", "leg": 0, "view": None}
+    vector = {
+        "schema": 1,
+        "algorithm": "view",
+        "cases": [
+            {
+                "name": "missing-view",
+                "input": payload,
+                "expect": {"refusal": "no bounded as-of view"},
+            }
+        ],
+        "digests": {"missing-view": digest(payload)},
+    }
+    path = tmp_path / "vector.json"
+    path.write_text(json.dumps(vector))
+    with pytest.raises(ExecutionError, match="case missing-view.*no bounded as-of view"):
+        run_vectors(path, "view")

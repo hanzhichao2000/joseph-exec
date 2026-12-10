@@ -21,6 +21,10 @@ class ExecutionError(Exception):
     pass
 
 
+class ExecutionRefused(ExecutionError):
+    pass
+
+
 AlgoFactory = Callable[..., ExecutionAlgo]
 
 
@@ -92,12 +96,12 @@ class Execution:
         )
         prefix = f"algorithm {self.algo_id!r}, planned order {order.command.order_id!r}"
         if not sink.children:
-            raise ExecutionError(f"{prefix}: no child order")
+            raise ExecutionRefused(f"{prefix}: no child order")
         if len(sink.children) != 1:
-            raise ExecutionError(f"{prefix}: more than one child order: {sink.children!r}")
+            raise ExecutionRefused(f"{prefix}: more than one child order: {sink.children!r}")
         child = sink.children[0]
         if not isinstance(child, ChildOrder):
-            raise ExecutionError(f"{prefix}: child {type(child).__name__} is not a ChildOrder")
+            raise ExecutionRefused(f"{prefix}: child {type(child).__name__} is not a ChildOrder")
         differences = [
             f.name
             for f in fields(ChildOrder)
@@ -118,7 +122,7 @@ class Execution:
             if value is not None and isinstance(value, (float, int)) and not isfinite(value):
                 differences.append(name)
         if differences:
-            raise ExecutionError(f"{prefix}: child {child!r} differs in {', '.join(differences)}")
+            raise ExecutionRefused(f"{prefix}: child {child!r} differs in {', '.join(differences)}")
         submit(order.command)
 
 
