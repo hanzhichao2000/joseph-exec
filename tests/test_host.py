@@ -1,0 +1,159 @@
+from dataclasses import replace
+from datetime import datetime, timedelta
+from importlib.metadata import EntryPoint
+
+import pytest
+from joseph_api.execution import OrderCommand
+
+from joseph_exec import ChildOrder, ExecutionError, PlannedOrder, check_capabilities, open_execution
+
+NOW = datetime(2026, 1, 1)
+
+
+def planned():
+    return PlannedOrder(
+        OrderCommand(
+            order_id="one",
+            symbol="ABC",
+            side="BUY",
+            offset="OPEN",
+            type="MARKET",
+            quantity=2,
+            timing="next_open",
+            as_of=NOW,
+            after=("prior",),
+        ),
+        "decision",
+        0,
+    )
+
+
+def child(order):
+    return ChildOrder(**order.command.model_dump(exclude={"order_id"}))
+
+
+class Algo:
+    algo_id = "fake"
+    capabilities = ()
+
+    def __init__(self, action):
+        self.action = action
+
+    def on_order(self, order, context):
+        self.action(order, context)
+
+
+def execution(monkeypatch, action):
+    monkeypatch.setattr(
+        "joseph_exec.host.discover_execution_algos", lambda: {"fake": lambda: Algo(action)}
+    )
+    return open_execution("fake")
+
+
+def test_submits_only_after_return_and_context_surface(monkeypatch):
+    events = []
+
+    def action(order, context):
+        assert {x for x in dir(context) if not x.startswith("_")} == {"data", "sink"}
+        context.sink.submit(child(order))
+        events.append("return")
+
+    execution(monkeypatch, action).execute(
+        planned(), data=None, submit=lambda command: events.append(command)
+    )
+    assert events == ["return", planned().command]
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("symbol", "XYZ"),
+        ("side", "SELL"),
+        ("offset", "CLOSE"),
+        ("type", "LIMIT"),
+        ("quantity", 1),
+        ("quantity", 3),
+        ("price", 3),
+        ("timing", "same_close"),
+        ("as_of", NOW + timedelta(seconds=1)),
+        ("after", ()),
+        ("after", ("other",)),
+    ],
+)
+def test_changed_child_refused(monkeypatch, field, value):
+    submitted = []
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(replace(child(order), **{field: value})),
+    )
+    with pytest.raises(ExecutionError, match=field):
+        algo.execute(planned(), data=None, submit=submitted.append)
+    assert not submitted
+
+
+@pytest.mark.parametrize("count", [0, 2])
+def test_wrong_count(monkeypatch, count):
+    submitted = []
+
+    def action(order, context):
+        for _ in range(count):
+            context.sink.submit(child(order))
+
+    with pytest.raises(ExecutionError, match="one"):
+        execution(monkeypatch, action).execute(planned(), data=None, submit=submitted.append)
+    assert not submitted
+
+
+def test_exception_propagates(monkeypatch):
+    error = RuntimeError("failure")
+
+    def action(order, context):
+        context.sink.submit(child(order))
+        raise error
+
+    submitted = []
+    with pytest.raises(RuntimeError) as caught:
+        execution(monkeypatch, action).execute(planned(), data=None, submit=submitted.append)
+    assert caught.value is error and not submitted
+
+
+def test_no_view(monkeypatch):
+    def action(order, context):
+        context.data.rows("prices")
+
+    with pytest.raises(ExecutionError, match="no bounded as-of view"):
+        execution(monkeypatch, action).execute(planned(), data=None, submit=lambda _: None)
+
+
+def test_capabilities(monkeypatch):
+    algo = execution(monkeypatch, lambda order, context: None)
+    algo._algo.capabilities = ("prices",)
+    check_capabilities(algo, {"prices"})
+    with pytest.raises(ExecutionError, match="prices"):
+        check_capabilities(algo, set())
+
+
+def test_discovery(monkeypatch):
+    from joseph_exec import discover_execution_algos
+
+    entry = EntryPoint(name="fake", value="fake:Algo", group="joseph_exec.algos")
+    monkeypatch.setattr("joseph_exec.host.entry_points", lambda **kwargs: [entry])
+    monkeypatch.setattr(EntryPoint, "load", lambda self: Algo)
+    assert discover_execution_algos() == {"fake": Algo}
+    monkeypatch.setattr("joseph_exec.host.entry_points", lambda **kwargs: [entry, entry])
+    with pytest.raises(ExecutionError, match="duplicate"):
+        discover_execution_algos()
+    monkeypatch.setattr("joseph_exec.host.entry_points", lambda **kwargs: [entry])
+    monkeypatch.setattr(EntryPoint, "load", lambda self: 3)
+    with pytest.raises(ExecutionError, match="callable"):
+        discover_execution_algos()
+
+
+def test_bad_and_unknown(monkeypatch):
+    monkeypatch.setattr(
+        "joseph_exec.host.discover_execution_algos", lambda: {"bad": lambda: object()}
+    )
+    with pytest.raises(ExecutionError, match="installed"):
+        open_execution("missing")
+    with pytest.raises(ExecutionError, match="bad"):
+        open_execution("bad")
