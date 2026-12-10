@@ -86,3 +86,15 @@ def test_symlink_wordlist_not_read(tmp_path):
     stage(root)
     result = run(root)
     assert result.returncode != 0 and "symlink" in result.stdout
+
+
+def test_staged_symlink_replaced_in_worktree(tmp_path):
+    root = repo(tmp_path)
+    (root / "src").mkdir()
+    link = root / "src" / "link.py"
+    link.symlink_to("missing")
+    stage(root)
+    link.unlink()
+    link.write_text("ok")
+    result = run(root)
+    assert result.returncode != 0 and "symlink" in result.stdout

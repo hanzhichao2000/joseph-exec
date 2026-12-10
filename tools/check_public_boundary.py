@@ -23,7 +23,11 @@ WORDLIST = Path("keywords/public-boundary.txt")
 
 def check(root: Path):
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0")
-    if (root / WORDLIST).is_symlink():
+    entries = subprocess.check_output(["git", "ls-files", "-s", "-z"], cwd=root).split(b"\0")
+    symlinks = {
+        Path(entry.split(b"\t", 1)[1].decode()) for entry in entries if entry.startswith(b"120000 ")
+    }
+    if WORDLIST in symlinks or (root / WORDLIST).is_symlink():
         print(f"tracked symlink: {WORDLIST}")
         return 1
     if not (root / WORDLIST).is_file():
@@ -47,7 +51,7 @@ def check(root: Path):
         ):
             print(f"disallowed path: {path}")
             failed = True
-        if (root / path).is_symlink():
+        if path in symlinks or (root / path).is_symlink():
             print(f"tracked symlink: {path}")
             failed = True
             continue
