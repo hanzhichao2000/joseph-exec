@@ -97,7 +97,7 @@ class Execution:
             raise ExecutionError(f"{prefix}: more than one child order: {sink.children!r}")
         child = sink.children[0]
         if not isinstance(child, ChildOrder):
-            raise ExecutionError(f"{prefix}: child is not a ChildOrder")
+            raise ExecutionError(f"{prefix}: child {type(child).__name__} is not a ChildOrder")
         differences = [
             f.name
             for f in fields(ChildOrder)

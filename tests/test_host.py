@@ -214,7 +214,7 @@ def test_child_must_be_child_order(monkeypatch):
             SimpleNamespace(**order.command.model_dump(exclude={"order_id"}))
         ),
     )
-    with pytest.raises(ExecutionError, match="fake.*one.*ChildOrder"):
+    with pytest.raises(ExecutionError, match="fake.*one.*SimpleNamespace.*ChildOrder"):
         algo.execute(planned(), data=None, submit=submitted.append)
     assert not submitted
 
