@@ -107,6 +107,8 @@ class Execution:
         if isinstance(child.as_of, datetime) and (
             child.as_of.utcoffset() != order.command.as_of.utcoffset()
             or child.as_of.fold != order.command.as_of.fold
+            or type(child.as_of.tzinfo) is not type(order.command.as_of.tzinfo)
+            or child.as_of.tzinfo != order.command.as_of.tzinfo
         ):
             differences.append("as_of")
         if not isinstance(child.after, tuple) or any(type(item) is not str for item in child.after):

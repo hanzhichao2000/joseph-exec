@@ -273,3 +273,36 @@ def test_one_float_refuses_boolean_and_integer(monkeypatch, value):
     with pytest.raises(ExecutionError, match="fake.*one.*quantity"):
         algo.execute(order, data=None, submit=submitted.append)
     assert not submitted
+
+
+@pytest.mark.parametrize(
+    "planned_zone,child_zone,accepted",
+    [
+        (
+            __import__("datetime").timezone(timedelta(hours=8)),
+            __import__("zoneinfo").ZoneInfo("Asia/Shanghai"),
+            False,
+        ),
+        (UTC, UTC, True),
+        (__import__("zoneinfo").ZoneInfo("UTC"), __import__("zoneinfo").ZoneInfo("UTC"), True),
+    ],
+)
+def test_timezone_representation(monkeypatch, planned_zone, child_zone, accepted):
+    order = planned()
+    order = replace(
+        order, command=order.command.model_copy(update={"as_of": NOW.replace(tzinfo=planned_zone)})
+    )
+    submitted = []
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(
+            replace(child(order), as_of=order.command.as_of.replace(tzinfo=child_zone))
+        ),
+    )
+    if accepted:
+        algo.execute(order, data=None, submit=submitted.append)
+        assert submitted == [order.command]
+    else:
+        with pytest.raises(ExecutionError, match="fake.*one.*as_of"):
+            algo.execute(order, data=None, submit=submitted.append)
+        assert not submitted
