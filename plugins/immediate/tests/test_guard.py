@@ -18,7 +18,7 @@ def violations(text, package="joseph_exec_immediate"):
                 names.append(module)
             for alias in node.names:
                 names.extend((alias.name, f"{module}.{alias.name}"))
-    allowed = {"joseph_exec", "joseph_api", "joseph_exec_immediate"}
+    allowed = {"joseph_exec", "joseph_api"}
     return [
         name for name in names if name.startswith("joseph_") and name.split(".")[0] not in allowed
     ]
