@@ -36,6 +36,7 @@ lower bounds; exact versions live in `uv.lock`. Regenerate the lock with a depen
 
 ## Public contributions
 
-Pull requests are reviewed before merge. In `joseph-docs-public`, add new public-layer Markdown
+Pull requests are reviewed before merge. Add each new file to `public-files.allow` in the same pull request.
+In `joseph-docs-public`, add new public-layer Markdown
 files to `public-layer.allow` in the same pull request and keep them at or below 200 lines. Follow
 its public evidence and claims contract.
