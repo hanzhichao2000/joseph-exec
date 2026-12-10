@@ -2,6 +2,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, fields
 from datetime import datetime
 from importlib.metadata import entry_points
+from math import isfinite
 from typing import Any, cast
 
 from joseph_api.execution import OrderCommand
@@ -95,11 +96,25 @@ class Execution:
         if len(sink.children) != 1:
             raise ExecutionError(f"{prefix}: more than one child order: {sink.children!r}")
         child = sink.children[0]
+        if not isinstance(child, ChildOrder):
+            raise ExecutionError(f"{prefix}: child is not a ChildOrder")
         differences = [
             f.name
             for f in fields(ChildOrder)
-            if getattr(child, f.name) != getattr(order.command, f.name)
+            if type(getattr(child, f.name)) is not type(getattr(order.command, f.name))
+            or getattr(child, f.name) != getattr(order.command, f.name)
         ]
+        if isinstance(child.as_of, datetime) and (
+            child.as_of.utcoffset() != order.command.as_of.utcoffset()
+            or child.as_of.fold != order.command.as_of.fold
+        ):
+            differences.append("as_of")
+        if not isinstance(child.after, tuple) or any(type(item) is not str for item in child.after):
+            differences.append("after")
+        for name in ("quantity", "price"):
+            value = getattr(child, name)
+            if value is not None and isinstance(value, (float, int)) and not isfinite(value):
+                differences.append(name)
         if differences:
             raise ExecutionError(f"{prefix}: child {child!r} differs in {', '.join(differences)}")
         submit(order.command)

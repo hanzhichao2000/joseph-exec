@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from importlib.metadata import EntryPoint
 
 import pytest
@@ -178,3 +178,59 @@ def test_two_legs_and_same_view(monkeypatch):
         algo.execute(order, data=view, submit=output.append)
     assert seen == [("decision", 0), ("decision", 1)]
     assert output == [first.command, second.command]
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("quantity", True),
+        ("quantity", 2),
+        ("quantity", float("nan")),
+        ("price", float("inf")),
+        ("after", ["prior"]),
+        ("after", (42,)),
+        ("as_of", NOW.replace(fold=1)),
+        ("as_of", NOW.replace(tzinfo=__import__("datetime").timezone.utc)),
+    ],
+)
+def test_exact_child_identity(monkeypatch, field, value):
+    submitted = []
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(replace(child(order), **{field: value})),
+    )
+    with pytest.raises(ExecutionError, match=f"fake.*one.*{field}"):
+        algo.execute(planned(), data=None, submit=submitted.append)
+    assert not submitted
+
+
+def test_child_must_be_child_order(monkeypatch):
+    from types import SimpleNamespace
+
+    submitted = []
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(
+            SimpleNamespace(**order.command.model_dump(exclude={"order_id"}))
+        ),
+    )
+    with pytest.raises(ExecutionError, match="fake.*one.*ChildOrder"):
+        algo.execute(planned(), data=None, submit=submitted.append)
+    assert not submitted
+
+
+def test_same_instant_different_offset_refused(monkeypatch):
+    from datetime import timezone
+
+    order = planned()
+    aware = order.command.model_copy(update={"as_of": NOW.replace(tzinfo=UTC)})
+    order = replace(order, command=aware)
+    shifted = aware.as_of.astimezone(timezone(timedelta(hours=1)))
+    submitted = []
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(replace(child(order), as_of=shifted)),
+    )
+    with pytest.raises(ExecutionError, match="fake.*one.*as_of"):
+        algo.execute(order, data=None, submit=submitted.append)
+    assert not submitted
