@@ -5,6 +5,9 @@ hands the host one planned order at a time; the attached algorithm, discovered b
 hands child orders to a sink that forwards to the order owner. An algorithm never sees the order
 owner, the host, the account or a gateway.
 
+Install both `joseph-exec` and `joseph-exec-immediate`; `open_execution("immediate")` discovers
+its algorithm through the installed plugin.
+
 ```python
 from datetime import datetime, timezone
 from joseph_api.execution import OrderCommand
