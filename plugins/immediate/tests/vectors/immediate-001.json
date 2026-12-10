@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "algorithm": "immediate",
+  "cases": [
+    {
+      "name": "market",
+      "input": {
+        "order": {
+          "symbol": "ABC",
+          "side": "BUY",
+          "offset": "OPEN",
+          "type": "MARKET",
+          "quantity": 1,
+          "price": null,
+          "timing": "same_close",
+          "as_of": "2026-01-01T00:00:00",
+          "after": [],
+          "order_id": "open-1"
+        },
+        "decision_id": "decision-1",
+        "leg": 1,
+        "view": null
+      },
+      "expect": {
+        "child_orders": [
+          {
+            "symbol": "ABC",
+            "side": "BUY",
+            "offset": "OPEN",
+            "type": "MARKET",
+            "quantity": 1,
+            "price": null,
+            "timing": "same_close",
+            "as_of": "2026-01-01T00:00:00",
+            "after": [],
+            "order_id": "open-1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dependent",
+      "input": {
+        "order": {
+          "symbol": "ABC",
+          "side": "BUY",
+          "offset": "OPEN",
+          "type": "MARKET",
+          "quantity": 1,
+          "price": null,
+          "timing": "next_open",
+          "as_of": "2026-01-01T00:00:00",
+          "after": [
+            "close-1"
+          ],
+          "order_id": "open-2"
+        },
+        "decision_id": "decision-1",
+        "leg": 1,
+        "view": null
+      },
+      "expect": {
+        "child_orders": [
+          {
+            "symbol": "ABC",
+            "side": "BUY",
+            "offset": "OPEN",
+            "type": "MARKET",
+            "quantity": 1,
+            "price": null,
+            "timing": "next_open",
+            "as_of": "2026-01-01T00:00:00",
+            "after": [
+              "close-1"
+            ],
+            "order_id": "open-2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "limit",
+      "input": {
+        "order": {
+          "symbol": "ABC",
+          "side": "BUY",
+          "offset": "OPEN",
+          "type": "LIMIT",
+          "quantity": 1,
+          "price": 42.5,
+          "timing": "same_close",
+          "as_of": "2026-01-01T00:00:00",
+          "after": [],
+          "order_id": "limit-1"
+        },
+        "decision_id": "decision-1",
+        "leg": 1,
+        "view": null
+      },
+      "expect": {
+        "child_orders": [
+          {
+            "symbol": "ABC",
+            "side": "BUY",
+            "offset": "OPEN",
+            "type": "LIMIT",
+            "quantity": 1,
+            "price": 42.5,
+            "timing": "same_close",
+            "as_of": "2026-01-01T00:00:00",
+            "after": [],
+            "order_id": "limit-1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "close",
+      "input": {
+        "order": {
+          "symbol": "ABC",
+          "side": "SELL",
+          "offset": "CLOSE",
+          "type": "MARKET",
+          "quantity": 1,
+          "price": null,
+          "timing": "same_close",
+          "as_of": "2026-01-01T00:00:00",
+          "after": [],
+          "order_id": "close-1"
+        },
+        "decision_id": "decision-1",
+        "leg": 0,
+        "view": null
+      },
+      "expect": {
+        "child_orders": [
+          {
+            "symbol": "ABC",
+            "side": "SELL",
+            "offset": "CLOSE",
+            "type": "MARKET",
+            "quantity": 1,
+            "price": null,
+            "timing": "same_close",
+            "as_of": "2026-01-01T00:00:00",
+            "after": [],
+            "order_id": "close-1"
+          }
+        ]
+      }
+    }
+  ],
+  "digests": {
+    "market": "140e9db02228891d85146630a1aa67df60f9de2b90a262bf57feaa85efedb1be",
+    "dependent": "3284c0fbfd7600e01f6a774d8d341fa6bc0c588e1d8548125ed882fe0ec0faa9",
+    "limit": "83c53b7e1fddb0705b6b2ed25458c538eee1893bd90fc2d2e475406bb1f7ac07",
+    "close": "ceb38a5b897871676a3ea896dd44cd18fa69347d6ea1b89ecb407a11ee1bed29"
+  }
+}

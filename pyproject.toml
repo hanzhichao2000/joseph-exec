@@ -36,3 +36,4 @@ files = ["src/joseph_exec", "plugins/immediate/src/joseph_exec_immediate"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "plugins/immediate/tests"]
+addopts = ["--import-mode=importlib"]

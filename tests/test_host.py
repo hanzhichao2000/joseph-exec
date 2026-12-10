@@ -157,3 +157,24 @@ def test_bad_and_unknown(monkeypatch):
         open_execution("missing")
     with pytest.raises(ExecutionError, match="bad"):
         open_execution("bad")
+
+
+def test_two_legs_and_same_view(monkeypatch):
+    view = object()
+    seen = []
+
+    def action(order, context):
+        assert context.data is view
+        seen.append((order.decision_id, order.leg))
+        context.sink.submit(child(order))
+
+    algo = execution(monkeypatch, action)
+    first = planned()
+    second = PlannedOrder(
+        first.command.model_copy(update={"order_id": "two"}), first.decision_id, 1
+    )
+    output = []
+    for order in (first, second):
+        algo.execute(order, data=view, submit=output.append)
+    assert seen == [("decision", 0), ("decision", 1)]
+    assert output == [first.command, second.command]
