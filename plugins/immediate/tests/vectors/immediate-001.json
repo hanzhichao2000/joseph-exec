@@ -149,12 +149,90 @@
           }
         ]
       }
+    },
+    {
+      "name": "roll-close",
+      "input": {
+        "order": {
+          "symbol": "ABC",
+          "side": "SELL",
+          "offset": "CLOSE",
+          "type": "MARKET",
+          "quantity": 1,
+          "price": null,
+          "timing": "next_open",
+          "as_of": "2026-01-01T00:00:00",
+          "after": [],
+          "order_id": "close-1"
+        },
+        "decision_id": "roll",
+        "leg": 0,
+        "view": null
+      },
+      "expect": {
+        "child_orders": [
+          {
+            "symbol": "ABC",
+            "side": "SELL",
+            "offset": "CLOSE",
+            "type": "MARKET",
+            "quantity": 1,
+            "price": null,
+            "timing": "next_open",
+            "as_of": "2026-01-01T00:00:00",
+            "after": [],
+            "order_id": "close-1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "roll-open",
+      "input": {
+        "order": {
+          "symbol": "ABC",
+          "side": "BUY",
+          "offset": "OPEN",
+          "type": "MARKET",
+          "quantity": 1,
+          "price": null,
+          "timing": "next_open",
+          "as_of": "2026-01-01T00:00:00",
+          "after": [
+            "close-1"
+          ],
+          "order_id": "open-2"
+        },
+        "decision_id": "roll",
+        "leg": 1,
+        "view": null
+      },
+      "expect": {
+        "child_orders": [
+          {
+            "symbol": "ABC",
+            "side": "BUY",
+            "offset": "OPEN",
+            "type": "MARKET",
+            "quantity": 1,
+            "price": null,
+            "timing": "next_open",
+            "as_of": "2026-01-01T00:00:00",
+            "after": [
+              "close-1"
+            ],
+            "order_id": "open-2"
+          }
+        ]
+      }
     }
   ],
   "digests": {
     "market": "140e9db02228891d85146630a1aa67df60f9de2b90a262bf57feaa85efedb1be",
     "dependent": "3284c0fbfd7600e01f6a774d8d341fa6bc0c588e1d8548125ed882fe0ec0faa9",
     "limit": "83c53b7e1fddb0705b6b2ed25458c538eee1893bd90fc2d2e475406bb1f7ac07",
-    "close": "ceb38a5b897871676a3ea896dd44cd18fa69347d6ea1b89ecb407a11ee1bed29"
+    "close": "ceb38a5b897871676a3ea896dd44cd18fa69347d6ea1b89ecb407a11ee1bed29",
+    "roll-close": "714cd72454e38bc38c759a9ba071740ec935f6c782c2cb1c08e4a1e9fd75e7fa",
+    "roll-open": "77b44d8a947f6b50ce13a5832a9889c83200c005a922f605a97c657309824b4e"
   }
 }

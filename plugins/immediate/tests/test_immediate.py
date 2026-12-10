@@ -9,7 +9,7 @@ VECTORS = Path(__file__).parent / "vectors" / "immediate-001.json"
 
 
 def test_vectors():
-    assert len(run_vectors(VECTORS, "immediate")) == 4
+    assert len(run_vectors(VECTORS, "immediate")) == 6
 
 
 def test_changed_algorithm_fails(monkeypatch):

@@ -234,3 +234,28 @@ def test_same_instant_different_offset_refused(monkeypatch):
     with pytest.raises(ExecutionError, match="fake.*one.*as_of"):
         algo.execute(order, data=None, submit=submitted.append)
     assert not submitted
+
+
+@pytest.mark.parametrize("timing,waits", [("next_open", ("close",)), ("same_close", ())])
+def test_roll_orders_keep_waits(monkeypatch, timing, waits):
+    base = planned()
+    close = PlannedOrder(
+        base.command.model_copy(
+            update={"order_id": "close", "offset": "CLOSE", "timing": timing, "after": ()}
+        ),
+        "roll",
+        0,
+    )
+    opening = PlannedOrder(
+        base.command.model_copy(
+            update={"order_id": "open", "offset": "OPEN", "timing": timing, "after": waits}
+        ),
+        "roll",
+        1,
+    )
+    observed = []
+    algo = execution(monkeypatch, lambda order, context: context.sink.submit(child(order)))
+    algo.execute(close, data=None, submit=observed.append)
+    algo.execute(opening, data=None, submit=observed.append)
+    assert observed == [close.command, opening.command]
+    assert [item.after for item in observed] == [(), waits]
