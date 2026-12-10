@@ -32,7 +32,7 @@ target-version = "py311"
 
 [tool.mypy]
 strict = true
-files = ["src/joseph_exec", "plugins/immediate/src/joseph_exec_immediate"]
+files = ["src/joseph_exec", "plugins/immediate/src/joseph_exec_immediate", "tests/typecheck_view.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "plugins/immediate/tests"]

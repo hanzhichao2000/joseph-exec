@@ -30,7 +30,8 @@ class ChildOrder:
 
 @runtime_checkable
 class AsOfView(Protocol):
-    as_of: datetime
+    @property
+    def as_of(self) -> datetime: ...
 
     def rows(self, capability: str) -> Sequence[Mapping[str, object]]: ...
 
