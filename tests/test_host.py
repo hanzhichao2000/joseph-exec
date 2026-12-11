@@ -66,15 +66,44 @@ def test_plan_fills_legacy_child_ids_without_submitting(monkeypatch):
     assert children[0].deadline is None
 
 
-@pytest.mark.parametrize("field", ["order_id", "logical_order_id"])
 @pytest.mark.parametrize("method", ["plan", "execute"])
-def test_explicit_wrong_ids_refused(monkeypatch, field, method):
+def test_explicit_wrong_logical_id_refused(monkeypatch, method):
+    field = "logical_order_id"
     algo = execution(
         monkeypatch,
         lambda order, context: context.sink.submit(replace(child(order), **{field: "wrong"})),
     )
     submitted = []
     with pytest.raises(ExecutionRefused, match=field):
+        if method == "plan":
+            algo.plan(planned(), data=None)
+        else:
+            algo.execute(planned(), data=None, submit=submitted.append)
+    assert not submitted
+
+
+def test_non_single_physical_id_can_differ(monkeypatch):
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(replace(child(order), order_id="physical")),
+    )
+    result = algo.plan(planned(), data=None)
+    assert result[0].order_id == "physical"
+    assert result[0].logical_order_id == "one"
+    submitted = []
+    algo.execute(planned(), data=None, submit=submitted.append)
+    assert submitted == [planned().command]
+
+
+@pytest.mark.parametrize("method", ["plan", "execute"])
+def test_single_physical_wrong_id_refused(monkeypatch, method):
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(replace(child(order), order_id="wrong")),
+    )
+    algo._algo.features = ("single-physical",)
+    submitted = []
+    with pytest.raises(ExecutionRefused, match="order_id"):
         if method == "plan":
             algo.plan(planned(), data=None)
         else:

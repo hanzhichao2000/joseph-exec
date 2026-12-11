@@ -55,5 +55,6 @@ class AlgoContext(Protocol):
 class ExecutionAlgo(Protocol):
     algo_id: str
     capabilities: tuple[str, ...]
+    features: tuple[str, ...]
 
     def on_order(self, order: PlannedOrder, context: AlgoContext) -> None: ...

@@ -53,6 +53,7 @@ def test_no_view_read():
     output = []
     algo = open_execution("immediate")
     assert algo.capabilities == ()
+    assert algo.features == ("single-physical",)
     planned = PlannedOrder(order, "decision", 0)
     children = algo.plan(planned, data=View())
     assert len(children) == 1

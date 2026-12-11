@@ -4,7 +4,11 @@ Execution for the joseph-* family: an algorithm host plus reference algorithms. 
 hands the host one planned order at a time; the attached algorithm, discovered by entry point,
 hands child orders to a sink for validation. `Execution.plan` returns validated physical child
 orders without submitting them; `Execution.execute` retains the legacy command-submission path.
-An algorithm never sees the order owner, the host, the account or a gateway.
+Algorithms expose `features` separately from view `capabilities`; immediate declares
+`("single-physical",)`, requiring its physical order ID to match the planned ID. Other algorithms
+may assign a different physical ID, while the logical order ID must match the planned ID. Missing
+IDs from legacy algorithms default to the planned ID. An algorithm never sees the order owner,
+the host, the account or a gateway.
 
 Install both `joseph-exec` and `joseph-exec-immediate`; `open_execution("immediate")` discovers
 its algorithm through the installed plugin.

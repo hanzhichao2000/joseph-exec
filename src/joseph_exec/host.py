@@ -47,7 +47,11 @@ def open_execution(name: str, **inputs: Any) -> "Execution":
     if name not in factories:
         raise ExecutionError(f"unknown algorithm {name!r}; installed ids: {sorted(factories)}")
     algo = factories[name](**inputs)
-    if not isinstance(algo, ExecutionAlgo) or not callable(getattr(algo, "on_order", None)):
+    if (
+        not hasattr(algo, "algo_id")
+        or not hasattr(algo, "capabilities")
+        or not callable(getattr(algo, "on_order", None))
+    ):
         raise ExecutionError(f"algorithm {name!r} does not implement ExecutionAlgo")
     return Execution(algo)
 
@@ -87,6 +91,10 @@ class Execution:
     def capabilities(self) -> tuple[str, ...]:
         return self._algo.capabilities
 
+    @property
+    def features(self) -> tuple[str, ...]:
+        return getattr(self._algo, "features", ())
+
     def execute(
         self, order: PlannedOrder, *, data: AsOfView | None, submit: Callable[[OrderCommand], None]
     ) -> None:
@@ -115,10 +123,16 @@ class Execution:
                 or getattr(child, f.name) != getattr(order.command, f.name)
             )
         ]
-        for name in ("order_id", "logical_order_id"):
-            value = getattr(child, name)
-            if value is not None and (type(value) is not str or value != order.command.order_id):
-                differences.append(name)
+        if child.logical_order_id is not None and (
+            type(child.logical_order_id) is not str
+            or child.logical_order_id != order.command.order_id
+        ):
+            differences.append("logical_order_id")
+        if child.order_id is not None and (
+            type(child.order_id) is not str
+            or ("single-physical" in self.features and child.order_id != order.command.order_id)
+        ):
+            differences.append("order_id")
         if isinstance(child.as_of, datetime) and (
             child.as_of.utcoffset() != order.command.as_of.utcoffset()
             or child.as_of.fold != order.command.as_of.fold
