@@ -4,6 +4,7 @@ from joseph_exec import AlgoContext, ChildOrder, PlannedOrder
 class Immediate:
     algo_id = "immediate"
     capabilities: tuple[str, ...] = ()
+    features: tuple[str, ...] = ("single-physical",)
 
     def on_order(self, order: PlannedOrder, context: AlgoContext) -> None:
         command = order.command
@@ -18,5 +19,7 @@ class Immediate:
                 timing=command.timing,
                 as_of=command.as_of,
                 after=command.after,
+                order_id=command.order_id,
+                logical_order_id=command.order_id,
             )
         )

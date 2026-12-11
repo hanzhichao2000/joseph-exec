@@ -1,5 +1,5 @@
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime
 from importlib.metadata import entry_points
 from math import isfinite
@@ -47,7 +47,7 @@ def open_execution(name: str, **inputs: Any) -> "Execution":
     if name not in factories:
         raise ExecutionError(f"unknown algorithm {name!r}; installed ids: {sorted(factories)}")
     algo = factories[name](**inputs)
-    if not isinstance(algo, ExecutionAlgo) or not callable(getattr(algo, "on_order", None)):
+    if not isinstance(algo, ExecutionAlgo):
         raise ExecutionError(f"algorithm {name!r} does not implement ExecutionAlgo")
     return Execution(algo)
 
@@ -87,9 +87,17 @@ class Execution:
     def capabilities(self) -> tuple[str, ...]:
         return self._algo.capabilities
 
+    @property
+    def features(self) -> tuple[str, ...]:
+        return getattr(self._algo, "features", ())
+
     def execute(
         self, order: PlannedOrder, *, data: AsOfView | None, submit: Callable[[OrderCommand], None]
     ) -> None:
+        self.plan(order, data=data)
+        submit(order.command)
+
+    def plan(self, order: PlannedOrder, *, data: AsOfView | None) -> tuple[ChildOrder, ...]:
         sink = _Sink()
         self._algo.on_order(
             order, _Context(data if data is not None else cast(AsOfView, _MissingView()), sink)
@@ -105,9 +113,25 @@ class Execution:
         differences = [
             f.name
             for f in fields(ChildOrder)
-            if type(getattr(child, f.name)) is not type(getattr(order.command, f.name))
-            or getattr(child, f.name) != getattr(order.command, f.name)
+            if f.name not in {"order_id", "logical_order_id", "deadline"}
+            and (
+                type(getattr(child, f.name)) is not type(getattr(order.command, f.name))
+                or getattr(child, f.name) != getattr(order.command, f.name)
+            )
         ]
+        legacy = not hasattr(self._algo, "features")
+        if (child.logical_order_id is None and not legacy) or (
+            child.logical_order_id is not None
+            and (
+                type(child.logical_order_id) is not str
+                or child.logical_order_id != order.command.order_id
+            )
+        ):
+            differences.append("logical_order_id")
+        if (child.order_id is None and not legacy) or (
+            child.order_id is not None and type(child.order_id) is not str
+        ):
+            differences.append("order_id")
         if isinstance(child.as_of, datetime) and (
             child.as_of.utcoffset() != order.command.as_of.utcoffset()
             or child.as_of.fold != order.command.as_of.fold
@@ -123,7 +147,17 @@ class Execution:
                 differences.append(name)
         if differences:
             raise ExecutionRefused(f"{prefix}: child {child!r} differs in {', '.join(differences)}")
-        submit(order.command)
+        return (
+            replace(
+                child,
+                order_id=order.command.order_id if child.order_id is None else child.order_id,
+                logical_order_id=(
+                    order.command.order_id
+                    if child.logical_order_id is None
+                    else child.logical_order_id
+                ),
+            ),
+        )
 
 
 def check_capabilities(execution: Execution, admitted: Collection[str]) -> None:

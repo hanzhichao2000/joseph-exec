@@ -26,6 +26,9 @@ class ChildOrder:
     timing: OrderTiming
     as_of: datetime
     after: tuple[str, ...] = ()
+    order_id: str | None = None
+    logical_order_id: str | None = None
+    deadline: datetime | None = None
 
 
 @runtime_checkable
