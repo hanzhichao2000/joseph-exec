@@ -82,11 +82,15 @@ def test_explicit_wrong_logical_id_refused(monkeypatch, method):
     assert not submitted
 
 
-def test_non_single_physical_id_can_differ(monkeypatch):
+@pytest.mark.parametrize("features", [(), ("single-physical",)])
+def test_physical_id_can_differ(monkeypatch, features):
     algo = execution(
         monkeypatch,
-        lambda order, context: context.sink.submit(replace(child(order), order_id="physical")),
+        lambda order, context: context.sink.submit(
+            replace(child(order), order_id="physical", logical_order_id="one")
+        ),
     )
+    algo._algo.features = features
     result = algo.plan(planned(), data=None)
     assert result[0].order_id == "physical"
     assert result[0].logical_order_id == "one"
@@ -95,15 +99,24 @@ def test_non_single_physical_id_can_differ(monkeypatch):
     assert submitted == [planned().command]
 
 
+def test_legacy_algo_satisfies_protocol():
+    from joseph_exec.protocols import ExecutionAlgo
+
+    assert isinstance(Algo(lambda order, context: None), ExecutionAlgo)
+
+
+@pytest.mark.parametrize("field", ["order_id", "logical_order_id"])
 @pytest.mark.parametrize("method", ["plan", "execute"])
-def test_single_physical_wrong_id_refused(monkeypatch, method):
+def test_feature_algo_missing_id_refused(monkeypatch, field, method):
+    ids = {"order_id": "physical", "logical_order_id": "one"}
+    ids[field] = None
     algo = execution(
         monkeypatch,
-        lambda order, context: context.sink.submit(replace(child(order), order_id="wrong")),
+        lambda order, context: context.sink.submit(replace(child(order), **ids)),
     )
-    algo._algo.features = ("single-physical",)
+    algo._algo.features = ()
     submitted = []
-    with pytest.raises(ExecutionRefused, match="order_id"):
+    with pytest.raises(ExecutionRefused, match=field):
         if method == "plan":
             algo.plan(planned(), data=None)
         else:

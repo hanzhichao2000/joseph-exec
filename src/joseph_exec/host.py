@@ -47,11 +47,7 @@ def open_execution(name: str, **inputs: Any) -> "Execution":
     if name not in factories:
         raise ExecutionError(f"unknown algorithm {name!r}; installed ids: {sorted(factories)}")
     algo = factories[name](**inputs)
-    if (
-        not hasattr(algo, "algo_id")
-        or not hasattr(algo, "capabilities")
-        or not callable(getattr(algo, "on_order", None))
-    ):
+    if not isinstance(algo, ExecutionAlgo):
         raise ExecutionError(f"algorithm {name!r} does not implement ExecutionAlgo")
     return Execution(algo)
 
@@ -123,14 +119,17 @@ class Execution:
                 or getattr(child, f.name) != getattr(order.command, f.name)
             )
         ]
-        if child.logical_order_id is not None and (
-            type(child.logical_order_id) is not str
-            or child.logical_order_id != order.command.order_id
+        legacy = not hasattr(self._algo, "features")
+        if (child.logical_order_id is None and not legacy) or (
+            child.logical_order_id is not None
+            and (
+                type(child.logical_order_id) is not str
+                or child.logical_order_id != order.command.order_id
+            )
         ):
             differences.append("logical_order_id")
-        if child.order_id is not None and (
-            type(child.order_id) is not str
-            or ("single-physical" in self.features and child.order_id != order.command.order_id)
+        if (child.order_id is None and not legacy) or (
+            child.order_id is not None and type(child.order_id) is not str
         ):
             differences.append("order_id")
         if isinstance(child.as_of, datetime) and (
