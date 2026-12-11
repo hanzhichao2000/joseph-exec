@@ -18,5 +18,7 @@ class Immediate:
                 timing=command.timing,
                 as_of=command.as_of,
                 after=command.after,
+                order_id=command.order_id,
+                logical_order_id=command.order_id,
             )
         )

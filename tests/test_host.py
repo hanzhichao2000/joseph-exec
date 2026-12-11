@@ -57,6 +57,31 @@ def execution(monkeypatch, action):
     return open_execution("fake")
 
 
+def test_plan_fills_legacy_child_ids_without_submitting(monkeypatch):
+    algo = execution(monkeypatch, lambda order, context: context.sink.submit(child(order)))
+    children = algo.plan(planned(), data=None)
+    assert len(children) == 1
+    assert children[0].order_id == "one"
+    assert children[0].logical_order_id == "one"
+    assert children[0].deadline is None
+
+
+@pytest.mark.parametrize("field", ["order_id", "logical_order_id"])
+@pytest.mark.parametrize("method", ["plan", "execute"])
+def test_explicit_wrong_ids_refused(monkeypatch, field, method):
+    algo = execution(
+        monkeypatch,
+        lambda order, context: context.sink.submit(replace(child(order), **{field: "wrong"})),
+    )
+    submitted = []
+    with pytest.raises(ExecutionRefused, match=field):
+        if method == "plan":
+            algo.plan(planned(), data=None)
+        else:
+            algo.execute(planned(), data=None, submit=submitted.append)
+    assert not submitted
+
+
 def test_submits_only_after_return_and_context_surface(monkeypatch):
     events = []
 

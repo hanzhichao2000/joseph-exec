@@ -53,5 +53,48 @@ def test_no_view_read():
     output = []
     algo = open_execution("immediate")
     assert algo.capabilities == ()
-    algo.execute(PlannedOrder(order, "decision", 0), data=View(), submit=output.append)
+    planned = PlannedOrder(order, "decision", 0)
+    children = algo.plan(planned, data=View())
+    assert len(children) == 1
+    assert children[0].order_id == "a"
+    assert children[0].logical_order_id == "a"
+    assert children[0].deadline is None
+    algo.execute(planned, data=View(), submit=output.append)
     assert output == [order]
+
+
+def test_immediate_emits_ids_directly():
+    from datetime import datetime
+
+    from joseph_api.execution import OrderCommand
+    from joseph_exec_immediate import Immediate
+
+    from joseph_exec import PlannedOrder
+
+    class Sink:
+        def __init__(self):
+            self.children = []
+
+        def submit(self, child):
+            self.children.append(child)
+
+    class Context:
+        sink = Sink()
+
+    command = OrderCommand(
+        order_id="physical-and-logical",
+        symbol="ABC",
+        side="BUY",
+        offset="OPEN",
+        type="MARKET",
+        quantity=1,
+        timing="same_close",
+        as_of=datetime(2026, 1, 1),
+    )
+    context = Context()
+    Immediate().on_order(PlannedOrder(command, "decision", 0), context)
+    assert len(context.sink.children) == 1
+    child = context.sink.children[0]
+    assert child.order_id == "physical-and-logical"
+    assert child.logical_order_id == "physical-and-logical"
+    assert child.deadline is None

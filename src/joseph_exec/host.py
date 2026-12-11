@@ -1,5 +1,5 @@
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime
 from importlib.metadata import entry_points
 from math import isfinite
@@ -90,6 +90,10 @@ class Execution:
     def execute(
         self, order: PlannedOrder, *, data: AsOfView | None, submit: Callable[[OrderCommand], None]
     ) -> None:
+        self.plan(order, data=data)
+        submit(order.command)
+
+    def plan(self, order: PlannedOrder, *, data: AsOfView | None) -> tuple[ChildOrder, ...]:
         sink = _Sink()
         self._algo.on_order(
             order, _Context(data if data is not None else cast(AsOfView, _MissingView()), sink)
@@ -105,9 +109,16 @@ class Execution:
         differences = [
             f.name
             for f in fields(ChildOrder)
-            if type(getattr(child, f.name)) is not type(getattr(order.command, f.name))
-            or getattr(child, f.name) != getattr(order.command, f.name)
+            if f.name not in {"order_id", "logical_order_id", "deadline"}
+            and (
+                type(getattr(child, f.name)) is not type(getattr(order.command, f.name))
+                or getattr(child, f.name) != getattr(order.command, f.name)
+            )
         ]
+        for name in ("order_id", "logical_order_id"):
+            value = getattr(child, name)
+            if value is not None and (type(value) is not str or value != order.command.order_id):
+                differences.append(name)
         if isinstance(child.as_of, datetime) and (
             child.as_of.utcoffset() != order.command.as_of.utcoffset()
             or child.as_of.fold != order.command.as_of.fold
@@ -123,7 +134,17 @@ class Execution:
                 differences.append(name)
         if differences:
             raise ExecutionRefused(f"{prefix}: child {child!r} differs in {', '.join(differences)}")
-        submit(order.command)
+        return (
+            replace(
+                child,
+                order_id=order.command.order_id if child.order_id is None else child.order_id,
+                logical_order_id=(
+                    order.command.order_id
+                    if child.logical_order_id is None
+                    else child.logical_order_id
+                ),
+            ),
+        )
 
 
 def check_capabilities(execution: Execution, admitted: Collection[str]) -> None:
