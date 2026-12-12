@@ -21,6 +21,7 @@ src/joseph_exec/vectors.py
 tests/test_guard.py
 tests/test_host.py
 tests/test_public_boundary.py
+tests/test_split_capabilities.py
 tests/test_vector_runner.py
 tests/test_vectors.py
 tests/typecheck_view.py
