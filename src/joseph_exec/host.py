@@ -1,6 +1,6 @@
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
-from datetime import datetime
+from datetime import UTC, datetime
 from importlib.metadata import entry_points
 from math import isfinite
 from typing import Any, cast
@@ -111,6 +111,10 @@ def _same_time(a: object, b: datetime) -> bool:
     )
 
 
+def _instant(value: datetime) -> datetime:
+    return value.astimezone(UTC) if value.utcoffset() is not None else value
+
+
 class Execution:
     def __init__(self, algo: ExecutionAlgo) -> None:
         self._algo = algo
@@ -134,6 +138,10 @@ class Execution:
     def execute(
         self, order: PlannedOrder, *, data: AsOfView | None, submit: Callable[[OrderCommand], None]
     ) -> None:
+        if "split" in self.features:
+            raise ExecutionRefused(
+                f"algorithm {self.algo_id!r}: split algorithms require plan_batch/plan_later, not execute"
+            )
         self.plan(order, data=data)
         submit(order.command)
 
@@ -253,7 +261,7 @@ class Execution:
             if (
                 not isinstance(wakeup, datetime)
                 or ((wakeup.utcoffset() is None) != (cutoff.utcoffset() is None))
-                or wakeup <= cutoff
+                or _instant(wakeup) <= _instant(cutoff)
             ):
                 refuse("invalid next_wakeup")
         ids: set[str] = set()
@@ -297,7 +305,8 @@ class Execution:
                 not isinstance(child.deadline, datetime)
                 or type(child.deadline.tzinfo) is not type(cutoff.tzinfo)
                 or child.deadline.tzinfo != cutoff.tzinfo
-                or child.deadline < cutoff
+                or ((child.deadline.utcoffset() is None) != (cutoff.utcoffset() is None))
+                or _instant(child.deadline) < _instant(cutoff)
             ):
                 refuse("invalid deadline")
         return PlanBatch(tuple(sink.children), sink.next_wakeup)

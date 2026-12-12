@@ -276,3 +276,38 @@ def test_recording_owner_batch_validation_and_per_child_risk():
     invoke()
     assert owner.submitted == ["funded"]
     assert owner.refused == ["unfunded"]
+
+
+def test_split_execute_refuses_without_calling_algorithm_or_submitting():
+    called = []
+    execution = Execution(Algo(lambda o, c: called.append("algorithm")))
+    with pytest.raises(
+        ExecutionRefused, match="test.*split algorithms require plan_batch/plan_later, not execute"
+    ):
+        execution.execute(order(), data=None, submit=called.append)
+    assert called == []
+
+
+def test_fold_wakeup_and_deadline_compare_instants():
+    from zoneinfo import ZoneInfo
+
+    zone = ZoneInfo("America/New_York")
+    first = datetime(2026, 11, 1, 1, 30, tzinfo=zone, fold=0)
+    second = first.replace(fold=1)
+    planned = replace(order(), command=order().command.model_copy(update={"as_of": first}))
+
+    def run(cutoff, deadline, wakeup):
+        current = replace(planned, command=planned.command.model_copy(update={"as_of": cutoff}))
+
+        def action(o, c):
+            c.sink.submit(child(o, deadline=deadline))
+            c.sink.schedule_wakeup(wakeup)
+
+        return Execution(Algo(action)).plan_batch(current, data=None)
+
+    assert run(first, second, second).next_wakeup.fold == 1
+    with pytest.raises(ExecutionRefused, match="next_wakeup"):
+        run(second, second, first)
+    with pytest.raises(ExecutionRefused, match="deadline"):
+        run(second, first, second + timedelta(hours=1))
+    assert run(second, second, second + timedelta(hours=1)).children[0].deadline.fold == 1
