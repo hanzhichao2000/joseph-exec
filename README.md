@@ -12,7 +12,8 @@ to the planned ID. An algorithm never sees the order owner,
 the host, the account or a gateway.
 
 Install both `joseph-exec` and `joseph-exec-immediate`; `open_execution("immediate")` discovers
-its algorithm through the installed plugin.
+its algorithm through the installed plugin. Immediate requires a quantity and raises
+`ExecutionRefused` before submission for cash budgets or funding order references.
 
 ```python
 from datetime import datetime, timezone

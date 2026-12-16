@@ -9,7 +9,7 @@ description = "Execution algorithm protocols and discovery."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "joseph-api @ git+https://github.com/hanzhichao2000/joseph-api.git@d8d62b59fdae88456ca34804e0791f5ee248802b",
+    "joseph-api @ git+https://github.com/hanzhichao2000/joseph-api.git@10596353c07b4ec1813d3d3f4fb40db817553645",
     "rfc8785>=0.1.4",
 ]
 license = { text = "Apache-2.0" }

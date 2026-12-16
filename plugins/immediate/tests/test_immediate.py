@@ -99,3 +99,29 @@ def test_immediate_emits_ids_directly():
     assert child.order_id == "physical-and-logical"
     assert child.logical_order_id == "physical-and-logical"
     assert child.deadline is None
+
+
+@pytest.mark.parametrize("amount", [{"cash_budget": 100}, {"funding_order_ids": ("x",)}])
+def test_immediate_refuses_amount_before_submission(amount):
+    from datetime import datetime
+
+    from joseph_api.execution import OrderCommand
+
+    from joseph_exec import ExecutionRefused, PlannedOrder, open_execution
+
+    order = OrderCommand(
+        order_id="amount",
+        symbol="ABC",
+        side="BUY",
+        offset="OPEN",
+        type="MARKET",
+        timing="next_close",
+        as_of=datetime(2026, 1, 1),
+        **amount,
+    )
+    output = []
+    with pytest.raises(ExecutionRefused, match="requires quantity"):
+        open_execution("immediate").execute(
+            PlannedOrder(order, "decision", 0), data=None, submit=output.append
+        )
+    assert output == []
