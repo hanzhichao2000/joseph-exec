@@ -47,7 +47,6 @@ def test_no_view_read():
         offset="OPEN",
         type="MARKET",
         quantity=1,
-        timing="same_close",
         as_of=datetime(2026, 1, 1),
     )
     output = []
@@ -89,7 +88,6 @@ def test_immediate_emits_ids_directly():
         offset="OPEN",
         type="MARKET",
         quantity=1,
-        timing="same_close",
         as_of=datetime(2026, 1, 1),
     )
     context = Context()
@@ -115,7 +113,6 @@ def test_immediate_refuses_amount_before_submission(amount):
         side="BUY",
         offset="OPEN",
         type="MARKET",
-        timing="next_close",
         as_of=datetime(2026, 1, 1),
         **amount,
     )

@@ -18,7 +18,6 @@ class Immediate:
                 type=command.type,
                 quantity=command.quantity,
                 price=command.price,
-                timing=command.timing,
                 as_of=command.as_of,
                 after=command.after,
                 order_id=command.order_id,

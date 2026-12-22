@@ -21,10 +21,9 @@ from joseph_api.execution import OrderCommand
 from joseph_exec import PlannedOrder, open_execution
 
 command = OrderCommand(order_id="one", symbol="ABC", side="BUY", offset="OPEN", type="MARKET",
-                       quantity=1, timing="same_close", as_of=datetime.now(timezone.utc))
+                       quantity=1, as_of=datetime.now(timezone.utc))
 execution = open_execution("immediate")
 execution.execute(PlannedOrder(command, "decision", 0), data=None, submit=print)
 ```
 
-The public contract will be `contracts/execution-seam-protocol.md` in
-[joseph-docs-public](https://github.com/hanzhichao2000/joseph-docs-public).
+The public contract is `contracts/execution-seam-protocol.md` in the public documentation repository.

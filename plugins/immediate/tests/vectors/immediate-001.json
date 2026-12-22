@@ -12,7 +12,6 @@
           "type": "MARKET",
           "quantity": 1,
           "price": null,
-          "timing": "same_close",
           "as_of": "2026-01-01T00:00:00",
           "after": [],
           "order_id": "open-1"
@@ -30,7 +29,6 @@
             "type": "MARKET",
             "quantity": 1,
             "price": null,
-            "timing": "same_close",
             "as_of": "2026-01-01T00:00:00",
             "after": [],
             "order_id": "open-1"
@@ -48,7 +46,6 @@
           "type": "MARKET",
           "quantity": 1,
           "price": null,
-          "timing": "next_open",
           "as_of": "2026-01-01T00:00:00",
           "after": [
             "close-1"
@@ -68,7 +65,6 @@
             "type": "MARKET",
             "quantity": 1,
             "price": null,
-            "timing": "next_open",
             "as_of": "2026-01-01T00:00:00",
             "after": [
               "close-1"
@@ -88,7 +84,6 @@
           "type": "LIMIT",
           "quantity": 1,
           "price": 42.5,
-          "timing": "same_close",
           "as_of": "2026-01-01T00:00:00",
           "after": [],
           "order_id": "limit-1"
@@ -106,7 +101,6 @@
             "type": "LIMIT",
             "quantity": 1,
             "price": 42.5,
-            "timing": "same_close",
             "as_of": "2026-01-01T00:00:00",
             "after": [],
             "order_id": "limit-1"
@@ -124,7 +118,6 @@
           "type": "MARKET",
           "quantity": 1,
           "price": null,
-          "timing": "same_close",
           "as_of": "2026-01-01T00:00:00",
           "after": [],
           "order_id": "close-1"
@@ -142,7 +135,6 @@
             "type": "MARKET",
             "quantity": 1,
             "price": null,
-            "timing": "same_close",
             "as_of": "2026-01-01T00:00:00",
             "after": [],
             "order_id": "close-1"
@@ -160,7 +152,6 @@
           "type": "MARKET",
           "quantity": 1,
           "price": null,
-          "timing": "next_open",
           "as_of": "2026-01-01T00:00:00",
           "after": [],
           "order_id": "close-1"
@@ -178,7 +169,6 @@
             "type": "MARKET",
             "quantity": 1,
             "price": null,
-            "timing": "next_open",
             "as_of": "2026-01-01T00:00:00",
             "after": [],
             "order_id": "close-1"
@@ -196,7 +186,6 @@
           "type": "MARKET",
           "quantity": 1,
           "price": null,
-          "timing": "next_open",
           "as_of": "2026-01-01T00:00:00",
           "after": [
             "close-1"
@@ -216,7 +205,6 @@
             "type": "MARKET",
             "quantity": 1,
             "price": null,
-            "timing": "next_open",
             "as_of": "2026-01-01T00:00:00",
             "after": [
               "close-1"
@@ -228,11 +216,11 @@
     }
   ],
   "digests": {
-    "market": "140e9db02228891d85146630a1aa67df60f9de2b90a262bf57feaa85efedb1be",
-    "dependent": "3284c0fbfd7600e01f6a774d8d341fa6bc0c588e1d8548125ed882fe0ec0faa9",
-    "limit": "83c53b7e1fddb0705b6b2ed25458c538eee1893bd90fc2d2e475406bb1f7ac07",
-    "close": "ceb38a5b897871676a3ea896dd44cd18fa69347d6ea1b89ecb407a11ee1bed29",
-    "roll-close": "714cd72454e38bc38c759a9ba071740ec935f6c782c2cb1c08e4a1e9fd75e7fa",
-    "roll-open": "77b44d8a947f6b50ce13a5832a9889c83200c005a922f605a97c657309824b4e"
+    "market": "ed34965b578bf67b12c90e0fe3b1808ea4670da9b23abc9342c02648c8101191",
+    "dependent": "bae73785bcc6c98964c82427a3ea7238e404be233e8b91c469984ce4ddde0615",
+    "limit": "cf9e029c5759d2b03d6880bc984795adbfa9ad1f6869f3520d16fe495403f636",
+    "close": "c2b7cb29c6fcda3752955385a835369c708c9fd51d976b5b3c883bd5f89d3f39",
+    "roll-close": "f927e1167d040fd4a6e8be7412afa572c33f5a5868297621dea11046ab3091cf",
+    "roll-open": "e5cdaf12097fa9577b73dfe91f680fcb6b8f9adc662f9fe2fd1daaff57db90f0"
   }
 }
