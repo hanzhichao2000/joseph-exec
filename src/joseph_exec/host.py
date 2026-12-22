@@ -269,7 +269,7 @@ class Execution:
             if not isinstance(child, ChildOrder):
                 refuse("child is not a ChildOrder")
                 continue
-            for name in ("symbol", "side", "offset", "timing", "after"):
+            for name in ("symbol", "side", "offset", "after"):
                 actual, expected = getattr(child, name), getattr(order.command, name)
                 if type(actual) is not type(expected) or actual != expected:
                     refuse(f"invalid {name}")

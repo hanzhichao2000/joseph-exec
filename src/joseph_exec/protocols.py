@@ -8,7 +8,6 @@ from joseph_api.execution import (
     OrderCommand,
     OrderOffset,
     OrderSide,
-    OrderTiming,
     OrderType,
     PhysicalOrder,
 )
@@ -34,7 +33,6 @@ class ChildOrder:
     type: OrderType
     quantity: float
     price: float | None
-    timing: OrderTiming
     as_of: datetime
     after: tuple[str, ...] = ()
     order_id: str | None = None

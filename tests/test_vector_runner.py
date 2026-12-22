@@ -23,7 +23,6 @@ def test_vector_comparisons_and_refusals(monkeypatch, tmp_path):
         "type": "MARKET",
         "quantity": 1,
         "price": None,
-        "timing": "same_close",
         "as_of": "2026-01-01T00:00:00",
         "after": [],
     }
@@ -90,7 +89,6 @@ def test_discovery_failure_cannot_satisfy_refusal(monkeypatch, tmp_path):
         "offset": "OPEN",
         "type": "MARKET",
         "quantity": 1,
-        "timing": "same_close",
         "as_of": "2026-01-01T00:00:00",
     }
     payload = {"order": order, "decision_id": "d", "leg": 0, "view": None}
@@ -134,7 +132,6 @@ def test_changed_child_fails_vector(monkeypatch, tmp_path):
         "offset": "OPEN",
         "type": "MARKET",
         "quantity": 1,
-        "timing": "same_close",
         "as_of": "2026-01-01T00:00:00",
     }
     payload = {"order": order, "decision_id": "d", "leg": 0, "view": None}
@@ -166,7 +163,6 @@ def test_missing_view_error_cannot_satisfy_refusal(monkeypatch, tmp_path):
         "offset": "OPEN",
         "type": "MARKET",
         "quantity": 1,
-        "timing": "same_close",
         "as_of": "2026-01-01T00:00:00",
     }
     payload = {"order": order, "decision_id": "d", "leg": 0, "view": None}

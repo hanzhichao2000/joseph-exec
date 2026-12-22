@@ -26,7 +26,6 @@ def planned():
             offset="OPEN",
             type="MARKET",
             quantity=2,
-            timing="next_open",
             as_of=NOW,
             after=("prior",),
         ),
@@ -55,6 +54,10 @@ def execution(monkeypatch, action):
         "joseph_exec.host.discover_execution_algos", lambda: {"fake": lambda: Algo(action)}
     )
     return open_execution("fake")
+
+
+def test_child_order_excludes_fill_policy():
+    assert "timing" not in ChildOrder.__dataclass_fields__
 
 
 def test_plan_fills_legacy_child_ids_without_submitting(monkeypatch):
@@ -148,7 +151,6 @@ def test_submits_only_after_return_and_context_surface(monkeypatch):
         ("quantity", 1),
         ("quantity", 3),
         ("price", 3),
-        ("timing", "same_close"),
         ("as_of", NOW + timedelta(seconds=1)),
         ("after", ()),
         ("after", ("other",)),
@@ -310,20 +312,16 @@ def test_same_instant_different_offset_refused(monkeypatch):
     assert not submitted
 
 
-@pytest.mark.parametrize("timing,waits", [("next_open", ("close",)), ("same_close", ())])
-def test_roll_orders_keep_waits(monkeypatch, timing, waits):
+@pytest.mark.parametrize("waits", [("close",), ()])
+def test_roll_orders_keep_waits(monkeypatch, waits):
     base = planned()
     close = PlannedOrder(
-        base.command.model_copy(
-            update={"order_id": "close", "offset": "CLOSE", "timing": timing, "after": ()}
-        ),
+        base.command.model_copy(update={"order_id": "close", "offset": "CLOSE", "after": ()}),
         "roll",
         0,
     )
     opening = PlannedOrder(
-        base.command.model_copy(
-            update={"order_id": "open", "offset": "OPEN", "timing": timing, "after": waits}
-        ),
+        base.command.model_copy(update={"order_id": "open", "offset": "OPEN", "after": waits}),
         "roll",
         1,
     )
