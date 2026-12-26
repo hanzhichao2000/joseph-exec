@@ -31,8 +31,15 @@ rm -rf "$check_dir"
 
 ## Dependencies
 
-Joseph dependencies are pinned to a full commit SHA. Declare third-party dependencies with `>=`
-lower bounds; exact versions live in `uv.lock`. Regenerate the lock with a dependency edit.
+Downstream repositories declare Joseph dependencies by release tag string
+`pkg @ git+<url>@vX.Y.Z`, the same string per upstream within a train's verified combination,
+with the resolved full commit SHA in the consumer's `uv.lock`; `@main` only after confirming
+against the upstream's remote that it has no tags; before the owner confirms the formal review
+the weekly train runs and every release is a patch, and a patch carrying a breaking change is
+marked BREAKING in its release pull request and Release notes; a repository not yet released
+under this rule may keep its existing declaration until its next release or re-pin. Declare
+third-party dependencies with `>=` lower bounds; exact versions live in `uv.lock`. Regenerate
+the lock with a dependency edit.
 
 ## Public contributions
 
