@@ -141,15 +141,15 @@ wheels = [
 
 [[package]]
 name = "joseph-api"
-version = "0.2.3"
-source = { git = "https://github.com/hanzhichao2000/joseph-api.git?rev=v0.2.3#0457536f61e053b31a6679aa17abcfa25ea3fdb6" }
+version = "0.2.4"
+source = { git = "https://github.com/hanzhichao2000/joseph-api.git?rev=v0.2.4#e03a14c3315f255c19b80af50bbc98142dc1660b" }
 dependencies = [
     { name = "pydantic" },
 ]
 
 [[package]]
 name = "joseph-exec"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "." }
 dependencies = [
     { name = "joseph-api" },
@@ -166,7 +166,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "joseph-api", git = "https://github.com/hanzhichao2000/joseph-api.git?rev=v0.2.3" },
+    { name = "joseph-api", git = "https://github.com/hanzhichao2000/joseph-api.git?rev=v0.2.4" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.4.1" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
@@ -177,7 +177,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "joseph-exec-immediate"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "plugins/immediate" }
 dependencies = [
     { name = "joseph-exec" },

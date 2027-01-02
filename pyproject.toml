@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "joseph-exec"
-version = "0.1.1"
+version = "0.1.2"
 description = "Execution algorithm protocols and discovery."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "joseph-api @ git+https://github.com/hanzhichao2000/joseph-api.git@v0.2.3",
+    "joseph-api @ git+https://github.com/hanzhichao2000/joseph-api.git@v0.2.4",
     "rfc8785>=0.1.4",
 ]
 license = { text = "Apache-2.0" }
